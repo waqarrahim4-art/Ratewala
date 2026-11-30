@@ -1,0 +1,16 @@
+name = "ratewala-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Collect prices every 15 minutes
+[triggers]
+crons = ["*/15 * * * *"]
+
+# Storage for latest prices and history.
+# Create it once with: npx wrangler kv namespace create RATES
+# then paste the id it prints below.
+[[kv_namespaces]]
+binding = "RATES"
+id = "REPLACE_WITH_KV_ID"
+
+# Admin password: set with  npx wrangler secret put ADMIN_KEY

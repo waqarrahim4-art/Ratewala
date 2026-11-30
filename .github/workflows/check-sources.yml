@@ -1,0 +1,20 @@
+name: Check price sources
+
+# Tries every price website for real and prints what it found.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *'   # daily, 11 AM Pakistan time
+  push:
+    branches: [main]
+    paths: ['server/src/**']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/check-sources.mjs

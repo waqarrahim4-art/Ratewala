@@ -1,0 +1,137 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { htmlToText, findNear, findPairNear, intlPerTolaPkr } from '../src/extract.js';
+import { parseGold, parseSilver, parseOpenMarket, parseFuel, collectAll } from '../src/sources.js';
+import worker, { mergeRates, updateHistory } from '../src/index.js';
+
+const goldHtml = `<table><tr><th>Gold</th><th>Price</th></tr>
+<tr><td>24K per Tola</td><td>Rs. 4,52,300</td></tr>
+<tr><td>24K per 10 Gram</td><td>Rs. 3,87,780</td></tr>
+<tr><td>22K per Tola</td><td>Rs. 4,14,600</td></tr>
+<tr><td>Updated 30-11-2026</td></tr></table>`;
+
+test('parseGold reads local 24K tola and 10g', () => {
+  const r = parseGold(htmlToText(goldHtml), 440000);
+  assert.equal(r.tola, 452300);
+  assert.equal(r.g10, 387780);
+});
+
+test('parseGold rejects numbers far from reality', () => {
+  assert.equal(parseGold(htmlToText('<td>per tola</td><td>12,000</td>'), 440000), null);
+});
+
+test('parseSilver', () => {
+  const r = parseSilver(htmlToText('<td>Silver per tola</td><td>Rs 5,320</td><td>10 gram</td><td>4,561</td>'), 5000);
+  assert.deepEqual(r, { tola: 5320, g10: 4561 });
+});
+
+test('open market buy/sell pairs', () => {
+  const html = '<tr><td>US Dollar</td><td>USD</td><td>282.10</td><td>283.60</td></tr><tr><td>Saudi Riyal</td><td>SAR</td><td>74.90</td><td>75.60</td></tr>';
+  const r = parseOpenMarket(htmlToText(html), { FX_USD: { v: 281 }, FX_SAR: { v: 74.9 } });
+  assert.deepEqual(r.USD, { buy: 282.1, sell: 283.6 });
+  assert.deepEqual(r.SAR, { buy: 74.9, sell: 75.6 });
+});
+
+test('fuel', () => {
+  const r = parseFuel(htmlToText('<tr><td>Premier Motor Gasoline</td><td>Rs/Ltr</td><td>262.59</td></tr><tr><td>High Speed Diesel</td><td>Rs/Ltr</td><td>270.15</td></tr>'));
+  assert.deepEqual(r, { petrol: 262.59, diesel: 270.15 });
+});
+
+test('intl per tola', () => {
+  assert.ok(Math.abs(intlPerTolaPkr(2000, 280) - 2000 / 31.1035 * 11.6638 * 280) < 0.01);
+});
+
+test('findPairNear / findNear basics', () => {
+  assert.equal(findNear('price per tola 2026 is 300,000', /tola/, 100000, 500000), 300000);
+  assert.equal(findPairNear('Euro 300 301', /Euro/, 250, 350).sell, 301);
+});
+
+test('mergeRates keeps old values, overrides win until source changes', () => {
+  const prev = { A: { v: 1, src: 's', t: 1, changedAt: 1 }, B: { v: 5, src: 's', t: 1, changedAt: 1 } };
+  const m1 = mergeRates(prev, { A: { v: 1, src: 's', t: 10 } }, { A: { v: 9, t: 5 } }, 10);
+  assert.equal(m1.A.v, 9); // override newer than last change
+  assert.equal(m1.B.v, 5); // kept from before
+  const m2 = mergeRates(m1, { A: { v: 2, src: 's', t: 20 } }, { A: { v: 9, t: 5 } }, 20);
+  assert.equal(m2.A.v, 2); // source changed after override
+  const m3 = mergeRates({ P: { v: 3, src: 'Rate Wala team', t: 1 } }, {}, {}, 30);
+  assert.equal(m3.P, undefined); // cleared manual price disappears
+});
+
+test('updateHistory keeps one row per day', () => {
+  let h = updateHistory([], { A: { v: 1 } }, Date.UTC(2026, 10, 1, 3));
+  h = updateHistory(h, { A: { v: 2 } }, Date.UTC(2026, 10, 1, 9));
+  h = updateHistory(h, { A: { v: 3 } }, Date.UTC(2026, 10, 2, 9));
+  assert.deepEqual(h.map((x) => [x.d, x.r.A]), [['2026-11-01', 2], ['2026-11-02', 3]]);
+});
+
+// ---- end to end with fake internet ----
+function fakeFetch(map) {
+  return async (url) => {
+    for (const [k, body] of Object.entries(map)) {
+      if (url.includes(k)) return new Response(body);
+    }
+    return new Response('nope', { status: 404 });
+  };
+}
+
+const fakeNet = {
+  'gold-api.com/price/XAU': JSON.stringify({ price: 2650 }),
+  'gold-api.com/price/XAG': JSON.stringify({ price: 31 }),
+  'BZ%3DF': JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 73.1 } }] } }),
+  'CL%3DF': JSON.stringify({ chart: { result: [{ meta: { regularMarketPrice: 69.4 } }] } }),
+  'open.er-api.com': JSON.stringify({ result: 'success', rates: { USD: 1 / 280.5, SAR: 1 / 74.7, AED: 1 / 76.4, GBP: 1 / 355 } }),
+  'hamariweb.com/finance/gold_rate': goldHtml.replace('4,52,300', '2,82,000').replace('3,87,780', '2,41,770'),
+  'hamariweb.com/finance/silver_rate': '<td>per tola</td><td>3,390</td>',
+  'forex.pk/open-market-rates': '<tr><td>US Dollar</td><td>282.10</td><td>283.60</td></tr>',
+  'psopk.com': '<td>Premier Motor Gasoline</td><td>262.59</td><td>High Speed Diesel</td><td>270.15</td>',
+};
+
+test('collectAll with fake internet', async () => {
+  const { rates, log } = await collectAll(fakeFetch(fakeNet));
+  assert.equal(rates.XAU_USD.v, 2650);
+  assert.equal(rates.FX_USD.v, 280.5);
+  assert.equal(rates.GOLD_TOLA_24K.v, 282000);
+  assert.equal(rates.GOLD_TOLA_24K.src, 'Hamariweb (Sarafa)');
+  assert.equal(rates.SILVER_TOLA.v, 3390);
+  assert.equal(rates.OPEN_USD.sell, 283.6);
+  assert.equal(rates.PETROL.v, 262.59);
+  assert.equal(rates.BRENT_USD.v, 73.1);
+  assert.ok(Array.isArray(log));
+});
+
+test('worker endpoints', async () => {
+  const store = new Map();
+  const env = {
+    ADMIN_KEY: 'secret',
+    RATES: {
+      async get(k, t) { const v = store.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; },
+      async put(k, v) { store.set(k, v); },
+    },
+  };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fakeFetch(fakeNet);
+  try {
+    const jobs = [];
+    await worker.scheduled({}, env, { waitUntil: (p) => jobs.push(p) });
+    await Promise.all(jobs);
+  } finally { globalThis.fetch = realFetch; }
+
+  const res = await worker.fetch(new Request('https://x/v1/prices'), env, {});
+  const body = await res.json();
+  assert.equal(body.rates.GOLD_TOLA_24K.v, 282000);
+
+  const form = new FormData();
+  form.set('key', 'secret'); form.set('id', 'PETROL'); form.set('v', '255.5'); form.set('action', 'set');
+  const r2 = await worker.fetch(new Request('https://x/admin', { method: 'POST', body: form }), env, {});
+  assert.equal(r2.status, 303);
+  const b2 = await (await worker.fetch(new Request('https://x/v1/prices'), env, {})).json();
+  assert.equal(b2.rates.PETROL.v, 255.5);
+  assert.equal(b2.rates.PETROL.src, 'Rate Wala team');
+
+  const bad = new FormData(); bad.set('key', 'nope'); bad.set('id', 'PETROL'); bad.set('v', '1');
+  assert.equal((await worker.fetch(new Request('https://x/admin', { method: 'POST', body: bad }), env, {})).status, 403);
+
+  const h = await (await worker.fetch(new Request('https://x/v1/history?days=7&ids=FX_USD'), env, {})).json();
+  assert.equal(h.days.length, 1);
+  assert.deepEqual(Object.keys(h.days[0].r), ['FX_USD']);
+});
