@@ -135,3 +135,14 @@ test('worker endpoints', async () => {
   assert.equal(h.days.length, 1);
   assert.deepEqual(Object.keys(h.days[0].r), ['FX_USD']);
 });
+
+test('gold.pk ticker row (bid/ask per tola)', () => {
+  const t = htmlToText('<td>Gold Rates</td><td>XAUP</td><td>408800</td><td>409800</td><td>Silver Rates</td><td>XAGP</td><td>6774</td><td>6794</td><td>as on Sunday 6th of December 2026</td>');
+  assert.equal(parseGold(t, 395000).tola, 408800);
+  assert.equal(parseSilver(t, 4800).tola, 6774);
+});
+
+test('open market rejects a wide, wrong buy/sell pair', () => {
+  const t = htmlToText('<td>US Dollar</td><td>280.90</td><td>305.90</td><td>US Dollar</td><td>281.20</td><td>282.70</td>');
+  assert.deepEqual(parseOpenMarket(t, { FX_USD: { v: 276 } }).USD, { buy: 281.2, sell: 282.7 });
+});

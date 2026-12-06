@@ -123,16 +123,16 @@ export async function interbank(f) {
 // ---------- Local Pakistani sources ----------
 
 export const LOCAL_GOLD_PAGES = [
+  ['Gold.pk (Sarafa)', 'https://gold.pk/'],
   ['Hamariweb (Sarafa)', 'https://hamariweb.com/finance/gold_rate/'],
   ['UrduPoint (Sarafa)', 'https://www.urdupoint.com/business/gold-rates-in-pakistan.html'],
-  ['Gold.pk (Sarafa)', 'https://gold.pk/'],
   ['Forex.pk (Sarafa)', 'https://www.forex.pk/gold-rates-in-pakistan.php'],
 ];
 
 export const LOCAL_SILVER_PAGES = [
+  ['Gold.pk (Sarafa)', 'https://gold.pk/'],
   ['Hamariweb (Sarafa)', 'https://hamariweb.com/finance/silver_rate/'],
   ['UrduPoint (Sarafa)', 'https://www.urdupoint.com/business/silver-rates-in-pakistan.html'],
-  ['Gold.pk (Sarafa)', 'https://gold.pk/silver-rates-pakistan.php'],
 ];
 
 export const OPEN_MARKET_PAGES = [
@@ -149,7 +149,9 @@ export const FUEL_PAGES = [
 export function parseGold(text, refTola) {
   const lo = refTola ? refTola * 0.8 : 100000;
   const hi = refTola ? refTola * 1.3 : 3000000;
+  const xp = findPairNear(text, /XAUP/, lo, hi, 60);
   const tola =
+    (xp ? xp.buy : null) ??
     findNear(text, /24\s*K(arat)?[^0-9|]{0,40}(per\s*)?tola/, lo, hi) ??
     findNear(text, /tola[^0-9|]{0,30}24\s*K/, lo, hi) ??
     findNear(text, /(per|1)\s*tola/, lo, hi) ??
@@ -166,7 +168,8 @@ export function parseGold(text, refTola) {
 export function parseSilver(text, refTola) {
   const lo = refTola ? refTola * 0.7 : 500;
   const hi = refTola ? refTola * 1.5 : 100000;
-  const tola = findNear(text, /(per|1)\s*tola/, lo, hi) ?? findNear(text, /tola/, lo, hi);
+  const xp = findPairNear(text, /XAGP/, lo, hi, 60);
+  const tola = (xp ? xp.buy : null) ?? findNear(text, /(per|1)\s*tola/, lo, hi) ?? findNear(text, /tola/, lo, hi);
   if (tola == null) return null;
   const g10 = findNear(text, /10\s*g(ram)?s?/, (lo * 10) / TOLA_GRAMS, (hi * 10) / TOLA_GRAMS);
   return { tola, g10 };

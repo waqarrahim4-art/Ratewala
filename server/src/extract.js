@@ -54,9 +54,10 @@ export function findPairNear(text, keyword, min, max, window = 120) {
   while ((m = re.exec(text))) {
     const slice = text.slice(m.index + m[0].length, m.index + window);
     const nums = numbersIn(slice).map((x) => x.n).filter((n) => n >= min && n <= max);
-    if (nums.length >= 2) {
-      const [a, b] = nums;
-      return { buy: Math.min(a, b), sell: Math.max(a, b) };
+    // Buy and sell sit next to each other and differ by only a few percent.
+    for (let i = 0; i + 1 < nums.length; i++) {
+      const a = nums[i], b = nums[i + 1];
+      if (Math.max(a, b) / Math.min(a, b) <= 1.04) return { buy: Math.min(a, b), sell: Math.max(a, b) };
     }
   }
   return null;
