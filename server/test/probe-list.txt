@@ -1,4 +1,5 @@
-https://www.investify.pk/dollar-rate-in-pakistan|US.Dollar
-https://www.investify.pk/open-market-currency-rates|Saudi
-https://www.investify.pk/crude-oil-price|Brent
-https://www.investify.pk/brent-crude-oil-price|Brent
+http://www.amis.pk/Daily%20Market%20Changes.aspx|Potato
+http://www.amis.pk/|Lahore
+https://lahore.punjab.gov.pk/vegetables-rate-list|Potato|Tomato|Onion
+https://behtreenqeemat.com/government-rate-list|Potato|Tomato
+https://ictadministration.gov.pk/|rate.list
