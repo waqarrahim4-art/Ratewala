@@ -1,3 +1,2 @@
-http://www.amis.pk/Reports/DistrictMajor.aspx|Potato|Lahore
-http://www.amis.pk/Reports/districtretail.aspx|Potato|Lahore
-http://www.amis.pk/DailyTrendAcrossPunjab.aspx|Potato
+http://www.amis.pk/BrowsePrices.aspx?searchType=0|LINKS
+http://www.amis.pk/ViewPrices.aspx?searchType=1&commodityId=1|Lahore
