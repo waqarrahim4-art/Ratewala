@@ -1,0 +1,57 @@
+name: Deploy price server
+
+# Puts the price server live on Cloudflare (free plan).
+# Needs repository secrets: CLOUDFLARE_API_TOKEN and ADMIN_KEY (admin page password).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['server/src/**', 'server/wrangler.toml']
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Skip if Cloudflare is not connected yet
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "No CLOUDFLARE_API_TOKEN secret yet, skipping."; echo "go=no" >> $GITHUB_OUTPUT; else echo "go=yes" >> $GITHUB_OUTPUT; fi
+      - if: steps.gate.outputs.go == 'yes'
+        run: npm install --no-audit --no-fund
+      - name: Find account and make sure a workers.dev address exists
+        if: steps.gate.outputs.go == 'yes'
+        run: |
+          API=https://api.cloudflare.com/client/v4
+          ACC=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/accounts" | jq -r '.result[0].id')
+          echo "CLOUDFLARE_ACCOUNT_ID=$ACC" >> $GITHUB_ENV
+          SUB=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then
+            for name in ratewala ratewala-pk ratewala-app-$RANDOM; do
+              SUB=$(curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+                --data "{\"subdomain\":\"$name\"}" "$API/accounts/$ACC/workers/subdomain" | jq -r '.result.subdomain // empty')
+              [ -n "$SUB" ] && break
+            done
+          fi
+          echo "Workers address: https://ratewala-api.$SUB.workers.dev"
+      - name: Create price storage (first time only)
+        if: steps.gate.outputs.go == 'yes'
+        run: |
+          ID=$(npx wrangler kv namespace list | jq -r '.[] | select(.title=="ratewala-api-RATES" or .title=="RATES") | .id' | head -1)
+          if [ -z "$ID" ]; then
+            npx wrangler kv namespace create RATES
+            ID=$(npx wrangler kv namespace list | jq -r '.[] | select(.title=="ratewala-api-RATES" or .title=="RATES") | .id' | head -1)
+          fi
+          sed -i "s/REPLACE_WITH_KV_ID/$ID/" wrangler.toml
+      - name: Deploy
+        if: steps.gate.outputs.go == 'yes'
+        run: npx wrangler deploy
+      - name: Set admin password
+        if: steps.gate.outputs.go == 'yes' && env.ADMIN_KEY != ''
+        run: echo "$ADMIN_KEY" | npx wrangler secret put ADMIN_KEY
