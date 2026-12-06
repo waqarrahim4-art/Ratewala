@@ -29,23 +29,29 @@ Future<void> showShareCard(BuildContext context, {required String title, require
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          RepaintBoundary(key: key, child: ShareCardView(title: title, lines: lines, time: time ?? DateTime.now())),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.all(14)),
-              icon: const Icon(Icons.share),
-              label: Text(tr('share_on_whatsapp', lg), style: const TextStyle(fontSize: 16)),
-              onPressed: () async {
-                final text = _shareText(title, lines);
-                await _share(key, text);
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RepaintBoundary(
+              key: key,
+              child: ShareCardView(title: title, lines: lines, time: time ?? DateTime.now()),
             ),
-          ),
-        ]),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), padding: const EdgeInsets.all(14)),
+                icon: const Icon(Icons.share),
+                label: Text(tr('share_on_whatsapp', lg), style: const TextStyle(fontSize: 16)),
+                onPressed: () async {
+                  final text = _shareText(title, lines);
+                  await _share(key, text);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -66,7 +72,12 @@ Future<void> _share(GlobalKey key, String text) async {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/ratewala_${DateTime.now().millisecondsSinceEpoch}.png');
     await file.writeAsBytes(bytes!.buffer.asUint8List());
-    await SharePlus.instance.share(ShareParams(text: text, files: [XFile(file.path, mimeType: 'image/png')]));
+    await SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        files: [XFile(file.path, mimeType: 'image/png')],
+      ),
+    );
   } catch (_) {
     await SharePlus.instance.share(ShareParams(text: text));
   }
@@ -88,38 +99,61 @@ class ShareCardView extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       padding: const EdgeInsets.all(18),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: brandGold, borderRadius: BorderRadius.circular(8)),
+                child: Text(
+                  tr('app_name', lg),
+                  style: const TextStyle(color: Color(0xFF1B1B1B), fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                timeOfDay(time),
+                style: const TextStyle(fontFamily: numberFont, color: Colors.white70, fontSize: 12),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 10),
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(l.label, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                  ),
+                  Text(
+                    l.value,
+                    style: const TextStyle(fontFamily: numberFont, color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: brandGold, borderRadius: BorderRadius.circular(8)),
-            child: Text(tr('app_name', lg),
-                style: const TextStyle(color: Color(0xFF1B1B1B), fontWeight: FontWeight.w800, fontSize: 15)),
+            width: double.infinity,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+            child: Text(
+              '${tr('download_app', lg)}  ·  ${downloadLink.replaceFirst('https://', '')}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 11),
+            ),
           ),
-          const Spacer(),
-          Text(timeOfDay(time), style: const TextStyle(fontFamily: numberFont, color: Colors.white70, fontSize: 12)),
-        ]),
-        const SizedBox(height: 14),
-        Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
-        for (final l in lines)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(children: [
-              Expanded(child: Text(l.label, style: const TextStyle(color: Colors.white70, fontSize: 15))),
-              Text(l.value,
-                  style: const TextStyle(fontFamily: numberFont, color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-            ]),
-          ),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-          child: Text('${tr('download_app', lg)}  ·  ${downloadLink.replaceFirst('https://', '')}',
-              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11)),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }

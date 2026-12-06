@@ -13,7 +13,4 @@ const String downloadLink = String.fromEnvironment(
 
 /// AdMob banner id. Defaults to Google's official TEST id (safe to use while building).
 /// Replace with your real id from AdMob before publishing.
-const String admobBannerId = String.fromEnvironment(
-  'ADMOB_BANNER_ID',
-  defaultValue: 'ca-app-pub-3940256099942544/6300978111',
-);
+const String admobBannerId = String.fromEnvironment('ADMOB_BANNER_ID', defaultValue: 'ca-app-pub-3940256099942544/6300978111');

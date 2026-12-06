@@ -6,7 +6,8 @@ import 'data.dart';
 
 final _now = DateTime.now().millisecondsSinceEpoch;
 
-String get sampleJson => '''
+String get sampleJson =>
+    '''
 {"updatedAt": $_now, "rates": {
  "XAU_USD": {"v": 4000, "src": "gold-api.com", "t": $_now},
  "XAG_USD": {"v": 50, "src": "gold-api.com", "t": $_now},
@@ -65,7 +66,8 @@ List<HistoryPoint> sampleHistory(String id, int days) {
 String get sampleMandiJson {
   final d = DateTime.now().toIso8601String().substring(0, 10);
   String item(String ur, num v, num prev, [String unit = 'kg']) => '{"v": $v, "prev": $prev, "unit": "$unit", "ur": "$ur", "d": "$d"}';
-  String city() => '''{
+  String city() =>
+      '''{
     "Potato Fresh": ${item('آلو (نیا)', 43, 48)},
     "Onion": ${item('پیاز', 95, 92)},
     "Tomato": ${item('ٹماٹر', 85, 88)},

@@ -23,10 +23,7 @@ class _AdBannerState extends State<AdBanner> {
       adUnitId: admobBannerId,
       size: AdSize.banner,
       request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (_) => setState(() => _loaded = true),
-        onAdFailedToLoad: (ad, _) => ad.dispose(),
-      ),
+      listener: BannerAdListener(onAdLoaded: (_) => setState(() => _loaded = true), onAdFailedToLoad: (ad, _) => ad.dispose()),
     )..load();
   }
 

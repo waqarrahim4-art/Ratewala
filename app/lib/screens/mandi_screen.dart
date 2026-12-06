@@ -53,7 +53,14 @@ class _MandiScreenState extends State<MandiScreen> {
     return lg == 'ur' ? '$n ${tr('rs', lg)}' : 'Rs $n';
   }
 
-  String _unit(String u) => tr(u == 'dozen' ? 'per_dozen' : u == '100pcs' ? 'per_100pcs' : 'per_kg', lg);
+  String _unit(String u) => tr(
+    u == 'dozen'
+        ? 'per_dozen'
+        : u == '100pcs'
+        ? 'per_100pcs'
+        : 'per_kg',
+    lg,
+  );
   String _name(MandiItem i) => lg == 'ur' && i.ur != null ? i.ur! : i.name;
 
   @override
@@ -70,71 +77,168 @@ class _MandiScreenState extends State<MandiScreen> {
 
     return RefreshIndicator(
       onRefresh: _load,
+      edgeOffset: MediaQuery.paddingOf(context).top,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('mandi_title', lg), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-                Text(tr('mandi_sub', lg), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-              ]),
-            ),
-            if (selected != null && items.isNotEmpty)
-              IconButton(
-                icon: const Icon(Icons.share_outlined),
-                onPressed: () => showShareCard(
-                  context,
-                  title: '${tr('mandi_share_title', lg)} · $selected',
-                  time: d!.updatedAt,
-                  lines: [
-                    for (final i in items.take(8)) ShareLine('${_name(i)} (${_unit(i.unit)})', rs(i.v)),
-                  ],
-                ),
-              ),
-          ]),
-          if (d?.sample == true) Banner2(tr('sample', lg), color: Colors.deepOrange, icon: Icons.science_outlined),
-          if (offline && d != null) Banner2(tr('offline', lg), color: Colors.orange.shade800, icon: Icons.wifi_off),
-          const SizedBox(height: 12),
-          if (d == null)
-            Padding(
-              padding: const EdgeInsets.only(top: 60),
-              child: Center(child: loading ? const CircularProgressIndicator() : Text(tr('no_data', lg))),
-            )
-          else ...[
-            Row(children: [
-              Expanded(
-                flex: 2,
-                child: DropdownButtonFormField<String>(
-                  initialValue: selected,
-                  isExpanded: true,
-                  decoration: InputDecoration(labelText: tr('city', lg), prefixIcon: const Icon(Icons.location_on_outlined)),
-                  items: [for (final c in cities) DropdownMenuItem(value: c, child: Text(c))],
-                  onChanged: (v) => _setCity(v!),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            TextField(
-              decoration: InputDecoration(hintText: tr('search_item', lg), prefixIcon: const Icon(Icons.search)),
-              onChanged: (v) => setState(() => query = v.trim()),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Column(children: [
-                for (final i in items) ...[
-                  _MandiRow(item: i, name: _name(i), subName: lg == 'ur' ? i.name : i.ur, unit: _unit(i.unit)),
-                  if (i != items.last) const Divider(height: 1, indent: 14, endIndent: 14),
+          GreenHeader(
+            title: tr('mandi_title', lg),
+            subtitle: tr('mandi_sub', lg),
+            trailing: selected != null && items.isNotEmpty
+                ? HeaderButton(
+                    tooltip: tr('share', lg),
+                    onTap: () => showShareCard(
+                      context,
+                      title: '${tr('mandi_share_title', lg)} · $selected',
+                      time: d!.updatedAt,
+                      lines: [for (final i in items.take(8)) ShareLine('${_name(i)} (${_unit(i.unit)})', rs(i.v))],
+                    ),
+                    child: const Icon(Icons.ios_share_rounded),
+                  )
+                : null,
+            bottom: d == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            style: const TextStyle(color: Colors.white),
+                            cursorColor: Colors.white,
+                            decoration: InputDecoration(
+                              hintText: tr('search_item', lg),
+                              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13),
+                              prefixIcon: Icon(Icons.search_rounded, color: Colors.white.withValues(alpha: 0.8)),
+                              filled: true,
+                              fillColor: Colors.white.withValues(alpha: 0.13),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: const BorderSide(color: Colors.white54),
+                              ),
+                            ),
+                            onChanged: (v) => setState(() => query = v.trim()),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => _pickCity(context, cities, selected),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.location_on_rounded, size: 18, color: brandGreen),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    selected ?? '',
+                                    style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w700, fontFamily: 'Inter'),
+                                  ),
+                                  const Icon(Icons.expand_more_rounded, size: 18, color: brandGreen),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (d?.sample == true) Banner2(tr('sample', lg), color: Colors.deepOrange, icon: Icons.science_outlined),
+                if (offline && d != null) Banner2(tr('offline', lg), color: Colors.orange.shade800, icon: Icons.wifi_off),
+                const SizedBox(height: 14),
+                if (d == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 60),
+                    child: Center(child: loading ? const CircularProgressIndicator() : Text(tr('no_data', lg))),
+                  )
+                else ...[
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: Column(
+                      key: ValueKey('$selected|$query'),
+                      children: [
+                        for (var n = 0; n < items.length; n++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: FadeSlideIn(
+                              index: n,
+                              child: _MandiRow(
+                                item: items[n],
+                                name: _name(items[n]),
+                                subName: lg == 'ur' ? items[n].name : items[n].ur,
+                                unit: _unit(items[n].unit),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${tr('source', lg)}: ${d.src}  ·  ${tr('updated', lg)} ${timeOfDay(d.updatedAt)}',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(tr('mandi_note', lg), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
                 ],
-              ]),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text('${tr('source', lg)}: ${d.src}  ·  ${tr('updated', lg)} ${timeOfDay(d.updatedAt)}',
-                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 4),
-            Text(tr('mandi_note', lg), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-          ],
+          ),
         ],
+      ),
+    );
+  }
+
+  void _pickCity(BuildContext context, List<String> cities, String? selected) {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (_) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        builder: (context, sc) => Column(
+          children: [
+            Text(tr('city', lg), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ListView(
+                controller: sc,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in cities)
+                        ChoiceChip(
+                          label: Text(c, style: const TextStyle(fontFamily: 'Inter')),
+                          selected: c == selected,
+                          onSelected: (_) {
+                            _setCity(c);
+                            Navigator.pop(context);
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -150,29 +254,54 @@ class _MandiRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            if (subName != null) Text(subName!, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-          ]),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+        child: Row(
+          children: [
+            ProduceAvatar(item.name, size: 46),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  if (subName != null) Text(subName!, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(_MandiScreenState.rs(item.v), style: numberStyle(context, size: 18, w: FontWeight.w800)),
+                    const SizedBox(width: 4),
+                    Text(unit, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                  ],
+                ),
+                if (item.prev != null && item.prev != item.v)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${tr('yesterday', lg)} ${groupPk(item.prev!, decimals: item.prev! == item.prev!.roundToDouble() ? 0 : 1)}  ',
+                          style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                        ),
+                        ChangeChip(item.changePct),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-            Text(_MandiScreenState.rs(item.v), style: numberStyle(context, size: 18)),
-            const SizedBox(width: 4),
-            Text(unit, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-          ]),
-          if (item.prev != null && item.prev != item.v)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Text('${tr('yesterday', lg)} ${groupPk(item.prev!, decimals: item.prev! == item.prev!.roundToDouble() ? 0 : 1)}  ',
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-              ChangeChip(item.changePct),
-            ]),
-        ]),
-      ]),
+      ),
     );
   }
 }

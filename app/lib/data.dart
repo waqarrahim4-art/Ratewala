@@ -15,8 +15,20 @@ const double rattiGrams = mashaGrams / 8;
 const currencyCodes = ['USD', 'SAR', 'AED', 'GBP', 'EUR', 'CAD', 'AUD', 'KWD', 'QAR', 'OMR', 'CNY', 'MYR', 'JPY'];
 
 const Map<String, String> currencyFlags = {
-  'USD': '🇺🇸', 'SAR': '🇸🇦', 'AED': '🇦🇪', 'GBP': '🇬🇧', 'EUR': '🇪🇺', 'CAD': '🇨🇦',
-  'AUD': '🇦🇺', 'KWD': '🇰🇼', 'QAR': '🇶🇦', 'OMR': '🇴🇲', 'CNY': '🇨🇳', 'MYR': '🇲🇾', 'JPY': '🇯🇵', 'PKR': '🇵🇰',
+  'USD': '🇺🇸',
+  'SAR': '🇸🇦',
+  'AED': '🇦🇪',
+  'GBP': '🇬🇧',
+  'EUR': '🇪🇺',
+  'CAD': '🇨🇦',
+  'AUD': '🇦🇺',
+  'KWD': '🇰🇼',
+  'QAR': '🇶🇦',
+  'OMR': '🇴🇲',
+  'CNY': '🇨🇳',
+  'MYR': '🇲🇾',
+  'JPY': '🇯🇵',
+  'PKR': '🇵🇰',
 };
 
 class Rate {
@@ -28,12 +40,12 @@ class Rate {
   const Rate({required this.v, this.buy, this.sell, required this.src, required this.t});
 
   factory Rate.fromJson(Map<String, dynamic> j) => Rate(
-        v: (j['v'] as num).toDouble(),
-        buy: (j['buy'] as num?)?.toDouble(),
-        sell: (j['sell'] as num?)?.toDouble(),
-        src: j['src'] as String? ?? '',
-        t: DateTime.fromMillisecondsSinceEpoch((j['t'] as num).toInt()),
-      );
+    v: (j['v'] as num).toDouble(),
+    buy: (j['buy'] as num?)?.toDouble(),
+    sell: (j['sell'] as num?)?.toDouble(),
+    src: j['src'] as String? ?? '',
+    t: DateTime.fromMillisecondsSinceEpoch((j['t'] as num).toInt()),
+  );
 }
 
 class Prices {
@@ -144,11 +156,28 @@ class Api {
     return p;
   }
 
+  /// Last [days] daily values for several rates at once (for small charts).
+  static Future<Map<String, List<double>>> historyMany(List<String> ids, int days) async {
+    if (apiBase.isEmpty) {
+      return {for (final id in ids) id: sampleHistory(id, days).map((e) => e.v).toList()};
+    }
+    final res = await http.get(Uri.parse('$apiBase/v1/history?days=$days&ids=${ids.join(',')}')).timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) throw Exception('Server error ${res.statusCode}');
+    final j = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+    final out = {for (final id in ids) id: <double>[]};
+    for (final row in (j['days'] as List)) {
+      final r = row['r'] as Map;
+      for (final id in ids) {
+        final v = r[id];
+        if (v != null) out[id]!.add((v as num).toDouble());
+      }
+    }
+    return out;
+  }
+
   static Future<List<HistoryPoint>> history(String id, int days) async {
     if (apiBase.isEmpty) return sampleHistory(id, days);
-    final res = await http
-        .get(Uri.parse('$apiBase/v1/history?days=$days&ids=$id'))
-        .timeout(const Duration(seconds: 15));
+    final res = await http.get(Uri.parse('$apiBase/v1/history?days=$days&ids=$id')).timeout(const Duration(seconds: 15));
     if (res.statusCode != 200) throw Exception('Server error ${res.statusCode}');
     final j = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     final out = <HistoryPoint>[];
@@ -188,11 +217,11 @@ ZakatResult zakat({
 
 /// Grams for a weight in a traditional unit.
 double toGrams(double w, String unit) => switch (unit) {
-      'tola' => w * tolaGrams,
-      'masha' => w * mashaGrams,
-      'ratti' => w * rattiGrams,
-      _ => w,
-    };
+  'tola' => w * tolaGrams,
+  'masha' => w * mashaGrams,
+  'ratti' => w * rattiGrams,
+  _ => w,
+};
 
 // ----- Mandi (wholesale vegetables & fruits) -----
 class MandiItem {

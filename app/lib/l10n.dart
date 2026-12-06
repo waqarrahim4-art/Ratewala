@@ -6,6 +6,15 @@ const Map<String, Map<String, String>> _t = {
   'tagline': {'en': 'Gold, Dollar, Petrol rates', 'ur': 'سونا، ڈالر، پیٹرول ریٹ'},
   'choose_lang': {'en': 'Choose your language', 'ur': 'اپنی زبان منتخب کریں'},
   'continue': {'en': 'Continue', 'ur': 'آگے بڑھیں'},
+  'hello': {'en': 'Assalam-o-Alaikum 👋', 'ur': 'السلام علیکم 👋'},
+  'all': {'en': 'All', 'ur': 'سب'},
+  'see_all': {'en': 'See all', 'ur': 'سب دیکھیں'},
+  'mandi_today': {'en': 'Mandi today', 'ur': 'آج کی منڈی'},
+  'international': {'en': 'International', 'ur': 'عالمی ریٹ'},
+  'other_currencies': {'en': 'Other currencies', 'ur': 'دوسری کرنسیاں'},
+  'tools_sub': {'en': 'Gold, currency and zakat', 'ur': 'سونا، کرنسی اور زکوٰۃ'},
+  'alerts_sub': {'en': 'We tell you when a price crosses your number', 'ur': 'ریٹ آپ کی حد پار کرے تو اطلاع'},
+  'zakat': {'en': 'Zakat', 'ur': 'زکوٰۃ'},
   'tab_rates': {'en': 'Rates', 'ur': 'ریٹ'},
   'market_closed': {'en': 'Market closed (weekend): Friday\'s closing price', 'ur': 'مارکیٹ بند (ویک اینڈ): جمعہ کی آخری قیمت'},
   'tab_mandi': {'en': 'Mandi', 'ur': 'منڈی'},
@@ -19,7 +28,7 @@ const Map<String, Map<String, String>> _t = {
   'yesterday': {'en': 'yesterday', 'ur': 'کل'},
   'mandi_note': {
     'en': 'Wholesale (mandi) rates from the Punjab Agriculture Department. Shop prices are usually higher. Other provinces coming soon.',
-    'ur': 'منڈی کے تھوک ریٹ، محکمہ زراعت پنجاب سے۔ دکان پر قیمت عموماً زیادہ ہوتی ہے۔ دوسرے صوبے جلد آ رہے ہیں۔'
+    'ur': 'منڈی کے تھوک ریٹ، محکمہ زراعت پنجاب سے۔ دکان پر قیمت عموماً زیادہ ہوتی ہے۔ دوسرے صوبے جلد آ رہے ہیں۔',
   },
   'mandi_share_title': {'en': 'Mandi rates', 'ur': 'منڈی ریٹ'},
   'tab_tools': {'en': 'Calculators', 'ur': 'کیلکولیٹر'},
@@ -96,7 +105,7 @@ const Map<String, Map<String, String>> _t = {
   'below_nisab': {'en': 'Below nisab: zakat not due', 'ur': 'نصاب سے کم: زکوٰۃ واجب نہیں'},
   'zakat_note': {
     'en': 'Estimate only. Gold value uses today\'s local rate. Ask a scholar for your case.',
-    'ur': 'صرف اندازہ۔ سونے کی قیمت آج کے مقامی ریٹ سے۔ اپنے معاملے کے لیے عالم سے رجوع کریں۔'
+    'ur': 'صرف اندازہ۔ سونے کی قیمت آج کے مقامی ریٹ سے۔ اپنے معاملے کے لیے عالم سے رجوع کریں۔',
   },
   // alerts
   'alerts_title': {'en': 'Price alerts', 'ur': 'ریٹ الرٹ'},
@@ -109,7 +118,7 @@ const Map<String, Map<String, String>> _t = {
   'cancel': {'en': 'Cancel', 'ur': 'منسوخ'},
   'no_alerts': {
     'en': 'No alerts yet. Add one and we\'ll notify you when the price crosses your target.',
-    'ur': 'کوئی الرٹ نہیں۔ الرٹ لگائیں، قیمت پہنچنے پر ہم آپ کو بتائیں گے۔'
+    'ur': 'کوئی الرٹ نہیں۔ الرٹ لگائیں، قیمت پہنچنے پر ہم آپ کو بتائیں گے۔',
   },
   'alert_hit': {'en': 'Price alert', 'ur': 'ریٹ الرٹ'},
   'now': {'en': 'now', 'ur': 'اب'},
@@ -123,12 +132,12 @@ const Map<String, Map<String, String>> _t = {
   'gold_unit_pref': {'en': 'Main gold unit', 'ur': 'سونے کی اہم اکائی'},
   'widget_help': {
     'en': 'Home screen widget: long-press your home screen, tap Widgets, find Rate Wala.',
-    'ur': 'ہوم اسکرین ویجٹ: ہوم اسکرین کو دبائے رکھیں، ویجٹس کھولیں، ریٹ والا تلاش کریں۔'
+    'ur': 'ہوم اسکرین ویجٹ: ہوم اسکرین کو دبائے رکھیں، ویجٹس کھولیں، ریٹ والا تلاش کریں۔',
   },
   'about': {'en': 'About Rate Wala', 'ur': 'ریٹ والا کے بارے میں'},
   'about_text': {
     'en': 'Local rates come from Pakistani sarafa and forex market sources. International rates come from global markets. Rates are for information only and may differ from your local market.',
-    'ur': 'مقامی ریٹ پاکستانی صرافہ اور فاریکس مارکیٹ سے، عالمی ریٹ عالمی مارکیٹ سے لیے جاتے ہیں۔ ریٹ صرف معلومات کے لیے ہیں، آپ کی مقامی مارکیٹ سے مختلف ہو سکتے ہیں۔'
+    'ur': 'مقامی ریٹ پاکستانی صرافہ اور فاریکس مارکیٹ سے، عالمی ریٹ عالمی مارکیٹ سے لیے جاتے ہیں۔ ریٹ صرف معلومات کے لیے ہیں، آپ کی مقامی مارکیٹ سے مختلف ہو سکتے ہیں۔',
   },
   'rate_app': {'en': 'Rate the app', 'ur': 'ایپ کو ریٹ کریں'},
   'share_app': {'en': 'Share the app', 'ur': 'ایپ شیئر کریں'},

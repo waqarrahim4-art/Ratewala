@@ -17,13 +17,8 @@ class PriceAlert {
   PriceAlert({required this.id, required this.rateId, required this.above, required this.target, this.active = true});
 
   Map<String, dynamic> toJson() => {'id': id, 'rateId': rateId, 'above': above, 'target': target, 'active': active};
-  factory PriceAlert.fromJson(Map<String, dynamic> j) => PriceAlert(
-        id: j['id'],
-        rateId: j['rateId'],
-        above: j['above'],
-        target: (j['target'] as num).toDouble(),
-        active: j['active'] ?? true,
-      );
+  factory PriceAlert.fromJson(Map<String, dynamic> j) =>
+      PriceAlert(id: j['id'], rateId: j['rateId'], above: j['above'], target: (j['target'] as num).toDouble(), active: j['active'] ?? true);
 
   bool hit(double value) => above ? value >= target : value <= target;
 }

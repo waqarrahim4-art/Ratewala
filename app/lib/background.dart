@@ -34,9 +34,7 @@ void backgroundDispatcher() {
 
 Future<void> initBackground() async {
   if (kIsWeb) return;
-  await _notes.initialize(
-    settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
-  );
+  await _notes.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
   await Workmanager().initialize(backgroundDispatcher);
   await Workmanager().registerPeriodicTask(
     _task,
@@ -48,9 +46,7 @@ Future<void> initBackground() async {
 }
 
 Future<void> requestNotificationPermission() async {
-  await _notes
-      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-      ?.requestNotificationsPermission();
+  await _notes.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
 }
 
 Future<void> checkAlerts(Prices p, String lang, SharedPreferences sp) async {
