@@ -17,6 +17,8 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +33,17 @@ jobs:
         run: >
           flutter build apk --release
           --dart-define=API_BASE=${{ vars.API_BASE }}
+      - run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/RateWala.apk
       - uses: actions/upload-artifact@v4
         with:
           name: rate-wala-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish as "latest" download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Rate Wala (latest test build)
+          prerelease: true
+          make_latest: false
+          body: Test build from ${{ github.sha }}. Download RateWala.apk on your Android phone to install.
+          files: app/build/app/outputs/flutter-apk/RateWala.apk
