@@ -5,7 +5,7 @@
 // sanity check to reject obviously wrong numbers.
 
 import {
-  htmlToText, findNear, findPairNear, plausible, intlPerTolaPkr, TOLA_GRAMS,
+  htmlToText, findNear, findPairNear, numbersIn, plausible, intlPerTolaPkr, TOLA_GRAMS,
 } from './extract.js';
 
 export const CURRENCIES = [
@@ -141,8 +141,11 @@ export const OPEN_MARKET_PAGES = [
   ['UrduPoint (Open market)', 'https://www.urdupoint.com/business/open-market-currency-rates.html'],
 ];
 
+// Since July 2026 OGRA sets petrol/diesel prices DAILY. These pages republish
+// the OGRA notification. Each entry: [name, url, which number after the label is today's price].
 export const FUEL_PAGES = [
-  ['PSO', 'https://psopk.com/en/product-and-services/product-prices/pol'],
+  ['OGRA via Investify', 'https://www.investify.pk/petrol-price-in-pakistan', 'first'],
+  ['OGRA via PakWheels', 'https://www.pakwheels.com/petroleum-prices-in-pakistan', 'second'], // table: old price, new price
 ];
 
 /** Read local 24K gold per tola and per 10 grams from a page's text. */
@@ -186,9 +189,21 @@ export function parseOpenMarket(text, interbankRates) {
   return out;
 }
 
-export function parseFuel(text) {
-  const petrol = findNear(text, /(Premier\s*Motor\s*Gasoline|Motor\s*Spirit|Petrol|PMG)/, 100, 800, 200);
-  const diesel = findNear(text, /(High\s*Speed\s*Diesel|HSD|Diesel)/, 100, 800, 200);
+/** Numbers in [min,max] right after a label; pick the first or second one. */
+function nthNear(text, label, which, min = 100, max = 800, window = 80) {
+  const re = new RegExp(label.source, 'gi');
+  let m;
+  while ((m = re.exec(text))) {
+    const nums = numbersIn(text.slice(m.index + m[0].length, m.index + window)).map((x) => x.n).filter((n) => n >= min && n <= max);
+    const v = which === 'second' ? nums[1] : nums[0];
+    if (v != null) return v;
+  }
+  return null;
+}
+
+export function parseFuel(text, which = 'first') {
+  const petrol = nthNear(text, /Petrol\s*\(Super\)/, which) ?? nthNear(text, /Premier\s*Motor\s*Gasoline/, which);
+  const diesel = nthNear(text, /High\s*Speed\s*Diesel/, which);
   return { petrol, diesel };
 }
 
@@ -241,10 +256,16 @@ export async function collectAll(f = fetch) {
       const r = parseOpenMarket(t, rates);
       return r.USD ? r : null;
     }, f, log),
-    firstWorking(FUEL_PAGES, (t) => {
-      const r = parseFuel(t);
-      return r.petrol && r.diesel ? r : null;
-    }, f, log),
+    (async () => {
+      for (const [src, url, which] of FUEL_PAGES) {
+        const got = await firstWorking([[src, url]], (t) => {
+          const r = parseFuel(t, which);
+          return r.petrol && r.diesel ? r : null;
+        }, f, log);
+        if (got) return got;
+      }
+      return null;
+    })(),
   ]);
 
   if (gold) {

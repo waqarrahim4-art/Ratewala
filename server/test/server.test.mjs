@@ -32,9 +32,14 @@ test('open market buy/sell pairs', () => {
   assert.deepEqual(r.SAR, { buy: 74.9, sell: 75.6 });
 });
 
-test('fuel', () => {
-  const r = parseFuel(htmlToText('<tr><td>Premier Motor Gasoline</td><td>Rs/Ltr</td><td>262.59</td></tr><tr><td>High Speed Diesel</td><td>Rs/Ltr</td><td>270.15</td></tr>'));
-  assert.deepEqual(r, { petrol: 262.59, diesel: 270.15 });
+test('fuel: Investify style (current price first)', () => {
+  const t = htmlToText('<div>Petrol (Super)</div><div>Rs 313.00</div><div>per litre</div><div>+2.00 was Rs 311.00</div><div>High Speed Diesel</div><div>Rs 341.00</div><div>was Rs 342.00</div>');
+  assert.deepEqual(parseFuel(t, 'first'), { petrol: 313, diesel: 341 });
+});
+
+test('fuel: PakWheels table (old, new)', () => {
+  const t = htmlToText('<tr><td>Petrol (Super)</td><td>PKR 311.0</td><td></td><td>PKR 313.0</td><td>2</td></tr><tr><td>High Speed Diesel</td><td>PKR 342.0</td><td></td><td>PKR 341.0</td><td>1</td></tr>');
+  assert.deepEqual(parseFuel(t, 'second'), { petrol: 313, diesel: 341 });
 });
 
 test('intl per tola', () => {
@@ -83,7 +88,7 @@ const fakeNet = {
   'hamariweb.com/finance/gold_rate': goldHtml.replace('4,52,300', '2,82,000').replace('3,87,780', '2,41,770'),
   'hamariweb.com/finance/silver_rate': '<td>per tola</td><td>3,390</td>',
   'forex.pk/open-market-rates': '<tr><td>US Dollar</td><td>282.10</td><td>283.60</td></tr>',
-  'psopk.com': '<td>Premier Motor Gasoline</td><td>262.59</td><td>High Speed Diesel</td><td>270.15</td>',
+  'investify.pk/petrol': '<div>Petrol (Super)</div><div>Rs 262.59</div><div>High Speed Diesel</div><div>Rs 270.15</div>',
 };
 
 test('collectAll with fake internet', async () => {
