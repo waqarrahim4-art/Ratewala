@@ -1,7 +1,7 @@
-https://gold.pk/|silver
-https://gold.pk/silver-rate-in-pakistan.php|tola
-https://hamariweb.com/finance/forex/open_market_rates.aspx|US.Dollar
-https://psopk.com/en|Gasoline
-https://gold.pk/petrol-price-in-pakistan.php|Petrol
-https://stooq.com/q/l/?s=cb.f&i=d|CB
-https://api.gold-api.com/symbols|.
+https://www.ogra.org.pk/|Petrol
+https://ogra.org.pk/petroleum-prices|Petrol
+https://www.ogra.org.pk/consumer-prices|Petrol
+https://www.psopk.com/en/product-and-services/product-prices/pol|Gasoline
+https://www.pakwheels.com/petroleum-prices-in-pakistan|Petrol
+https://petrolratetoday.pk/petrol-price-history|Petrol
+https://www.investify.pk/petrol-price-in-pakistan|Petrol
