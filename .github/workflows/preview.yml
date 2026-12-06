@@ -1,0 +1,42 @@
+name: Live preview
+
+# Builds the app for the web and puts it on https://ratewala-preview.<subdomain>.workers.dev
+# so changes can be seen in a browser right after each push.
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'preview/**', '.github/workflows/preview.yml']
+  workflow_dispatch:
+
+concurrency: { group: preview, cancel-in-progress: true }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: Build web app
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build web --release --no-web-resources-cdn --base-href /app/ \
+            --dart-define=API_BASE=${{ vars.API_BASE || 'https://ratewala-api.ratewala.workers.dev' }}
+      - name: Assemble site
+        run: |
+          mkdir -p preview/public
+          cp preview/index.html preview/public/
+          cp -r preview/designs preview/public/designs
+          cp -r app/build/web preview/public/app
+          echo "Built from ${GITHUB_SHA::7} at $(date -u)" > preview/public/version.txt
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Deploy
+        working-directory: preview
+        run: |
+          ACC=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/accounts | jq -r '.result[0].id')
+          export CLOUDFLARE_ACCOUNT_ID=$ACC
+          npx --yes wrangler@4 deploy
