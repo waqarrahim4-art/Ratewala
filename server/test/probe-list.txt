@@ -1,2 +1,3 @@
-http://www.amis.pk/|LINKS
-http://www.amis.pk/Daily%20Market%20Changes.aspx|Faisalabad
+http://www.amis.pk/Reports/DistrictMajor.aspx|Potato|Lahore
+http://www.amis.pk/Reports/districtretail.aspx|Potato|Lahore
+http://www.amis.pk/DailyTrendAcrossPunjab.aspx|Potato

@@ -16,10 +16,10 @@ for (const spec of process.argv.slice(2)) {
     console.log(`\n##### OK ${url} len=${body.length}`);
     const re = new RegExp(kws.join("|"), "gi");
     let m, n = 0;
-    while ((m = re.exec(t)) && n < 4) {
-      console.log('  …' + t.slice(Math.max(0, m.index - 80), m.index + 220));
+    while ((m = re.exec(t)) && n < 6) {
+      console.log('  …' + t.slice(Math.max(0, m.index - 80), m.index + 700));
       n++;
-      re.lastIndex = m.index + 200;
+      re.lastIndex = m.index + 700;
     }
     if (!n) console.log('  [keyword not found] ' + t.slice(0, 300));
   } catch (e) {
