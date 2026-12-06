@@ -7,6 +7,11 @@ for (const spec of process.argv.slice(2)) {
   const [url, ...kws] = spec.split('|');
   try {
     const body = await getText(url);
+    if (kws[0] === 'LINKS') {
+      const links = [...new Set([...body.matchAll(/href=["']([^"']+)["']/gi)].map((m) => m[1]))];
+      console.log(`\n##### LINKS ${url}\n` + links.join('\n'));
+      continue;
+    }
     const t = body.includes('<') ? htmlToText(body) : body;
     console.log(`\n##### OK ${url} len=${body.length}`);
     const re = new RegExp(kws.join("|"), "gi");

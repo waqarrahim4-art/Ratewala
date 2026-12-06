@@ -1,5 +1,2 @@
-http://www.amis.pk/Daily%20Market%20Changes.aspx|Potato
-http://www.amis.pk/|Lahore
-https://lahore.punjab.gov.pk/vegetables-rate-list|Potato|Tomato|Onion
-https://behtreenqeemat.com/government-rate-list|Potato|Tomato
-https://ictadministration.gov.pk/|rate.list
+http://www.amis.pk/|LINKS
+http://www.amis.pk/Daily%20Market%20Changes.aspx|Faisalabad
