@@ -1,0 +1,17 @@
+name: Check live server
+
+# Shows what the live price server is giving to phones right now.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 6 * * *'
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prices
+        run: |
+          B=https://ratewala-api.ratewala.workers.dev
+          curl -sf $B/v1/prices | jq -r '"updated: \(.updatedAt/1000|todate)", (.rates|to_entries[]|"\(.key)\t\(.value.v)\t\(.value.src)")'
+          echo "--- mandi"
+          curl -sf $B/v1/mandi | jq -r '"updated: \(.updatedAt/1000|todate)  cities: \(.cities|keys|length)  items: \([.cities[]|keys|length]|add)"'
