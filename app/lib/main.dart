@@ -6,6 +6,7 @@ import 'background.dart';
 import 'l10n.dart';
 import 'screens/alerts_screen.dart';
 import 'screens/language_screen.dart';
+import 'screens/mandi_screen.dart';
 import 'screens/rates_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/tools_screen.dart';
@@ -63,7 +64,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final l = appState.lang ?? 'en';
-    final pages = const [RatesScreen(), ToolsScreen(), AlertsScreen(), SettingsScreen()];
+    final pages = const [RatesScreen(), MandiScreen(), ToolsScreen(), AlertsScreen(), SettingsScreen()];
     return Scaffold(
       body: SafeArea(bottom: false, child: IndexedStack(index: tab, children: pages)),
       bottomNavigationBar: Column(
@@ -75,6 +76,7 @@ class _HomeShellState extends State<HomeShell> {
             onDestinationSelected: (i) => setState(() => tab = i),
             destinations: [
               NavigationDestination(icon: const Icon(Icons.trending_up), label: tr('tab_rates', l)),
+              NavigationDestination(icon: const Icon(Icons.storefront_outlined), label: tr('tab_mandi', l)),
               NavigationDestination(icon: const Icon(Icons.calculate_outlined), label: tr('tab_tools', l)),
               NavigationDestination(icon: const Icon(Icons.notifications_none), label: tr('tab_alerts', l)),
               NavigationDestination(icon: const Icon(Icons.settings_outlined), label: tr('tab_settings', l)),

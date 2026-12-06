@@ -60,3 +60,28 @@ List<HistoryPoint> sampleHistory(String id, int days) {
       HistoryPoint(today.subtract(Duration(days: i)), v = i == 0 ? base : v * (1 + (rnd.nextDouble() - 0.45) * 0.012)),
   ];
 }
+
+/// SAMPLE mandi prices (shapes match the server). Not real rates.
+String get sampleMandiJson {
+  final d = DateTime.now().toIso8601String().substring(0, 10);
+  String item(String ur, num v, num prev, [String unit = 'kg']) => '{"v": $v, "prev": $prev, "unit": "$unit", "ur": "$ur", "d": "$d"}';
+  String city() => '''{
+    "Potato Fresh": ${item('آلو (نیا)', 43, 48)},
+    "Onion": ${item('پیاز', 95, 92)},
+    "Tomato": ${item('ٹماٹر', 85, 88)},
+    "Garlic (China)": ${item('لہسن', 385, 360)},
+    "Ginger (Thai)": ${item('ادرک', 410, 410)},
+    "Lady Finger/Okra": ${item('بھنڈی توری', 205, 195)},
+    "Cauliflower": ${item('پھول گوبھی', 37, 46)},
+    "Peas": ${item('مٹر', 111.5, 121)},
+    "Spinach": ${item('پالک', 34, 38.5)},
+    "Carrot": ${item('گاجر', 45, 44)},
+    "Green Chilli": ${item('ہری مرچ', 120, 130)},
+    "Apple Kala Kullu (Pahari)": ${item('سیب', 243.5, 240)},
+    "Banana": ${item('کیلا', 138, 135, 'dozen')},
+    "Kinnow": ${item('کینو', 1900, 2000, '100pcs')},
+    "Guava": ${item('امرود', 185, 190)}
+  }''';
+  final now = DateTime.now().millisecondsSinceEpoch;
+  return '{"updatedAt": $now, "src": "AMIS Punjab (Agriculture Dept.)", "cities": {"Lahore": ${city()}, "Rawalpindi": ${city()}, "Faisalabad": ${city()}, "Multan": ${city()}}}';
+}

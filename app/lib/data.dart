@@ -193,3 +193,78 @@ double toGrams(double w, String unit) => switch (unit) {
       'ratti' => w * rattiGrams,
       _ => w,
     };
+
+// ----- Mandi (wholesale vegetables & fruits) -----
+class MandiItem {
+  final String name; // English
+  final String? ur; // Urdu name if known
+  final double v; // today, per unit
+  final double? prev; // yesterday, per unit
+  final String unit; // kg | dozen | 100pcs
+  final String d; // date reported (YYYY-MM-DD)
+  MandiItem(this.name, this.ur, this.v, this.prev, this.unit, this.d);
+
+  double? get changePct => prev == null || prev == 0 ? null : (v - prev!) / prev! * 100;
+}
+
+class MandiData {
+  final DateTime updatedAt;
+  final String src;
+  final Map<String, List<MandiItem>> cities;
+  final bool sample;
+  MandiData(this.updatedAt, this.src, this.cities, {this.sample = false});
+
+  factory MandiData.fromJson(Map<String, dynamic> j, {bool sample = false}) {
+    final cities = <String, List<MandiItem>>{};
+    (j['cities'] as Map<String, dynamic>? ?? {}).forEach((city, items) {
+      final list = <MandiItem>[];
+      (items as Map<String, dynamic>).forEach((name, e) {
+        list.add(MandiItem(name, e['ur'], (e['v'] as num).toDouble(), (e['prev'] as num?)?.toDouble(), e['unit'] ?? 'kg', e['d'] ?? ''));
+      });
+      list.sort((a, b) => a.name.compareTo(b.name));
+      cities[city] = list;
+    });
+    return MandiData(
+      DateTime.fromMillisecondsSinceEpoch((j['updatedAt'] as num? ?? 0).toInt()),
+      j['src'] as String? ?? 'AMIS Punjab',
+      cities,
+      sample: sample,
+    );
+  }
+
+  /// Cities sorted with the biggest markets first.
+  List<String> get cityNames {
+    const big = ['Lahore', 'Rawalpindi', 'Faisalabad', 'Multan', 'Gujranwala', 'Sialkot', 'Sargodha', 'Bahawalpur', 'Sahiwal', 'Okara'];
+    final names = cities.keys.toList();
+    names.sort((a, b) {
+      final ia = big.indexOf(a), ib = big.indexOf(b);
+      if (ia != -1 || ib != -1) return (ia == -1 ? 99 : ia).compareTo(ib == -1 ? 99 : ib);
+      return a.compareTo(b);
+    });
+    return names;
+  }
+}
+
+class MandiApi {
+  static const _cacheKey = 'mandi_cache_v1';
+
+  static Future<MandiData?> loadCached() async {
+    final s = (await SharedPreferences.getInstance()).getString(_cacheKey);
+    if (s == null) return null;
+    try {
+      return MandiData.fromJson(jsonDecode(s));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<MandiData> fetch() async {
+    if (apiBase.isEmpty) return MandiData.fromJson(jsonDecode(sampleMandiJson), sample: true);
+    final res = await http.get(Uri.parse('$apiBase/v1/mandi')).timeout(const Duration(seconds: 15));
+    if (res.statusCode != 200) throw Exception('Server error ${res.statusCode}');
+    final body = utf8.decode(res.bodyBytes);
+    final m = MandiData.fromJson(jsonDecode(body));
+    await (await SharedPreferences.getInstance()).setString(_cacheKey, body);
+    return m;
+  }
+}
