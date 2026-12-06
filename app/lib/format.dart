@@ -44,3 +44,13 @@ String ago(DateTime t, String lang) {
   if (d.inHours < 48) return '${d.inHours} ${tr('hours_ago', lang)}';
   return '${d.inDays} ${tr('days_ago', lang)}';
 }
+
+/// Global gold, silver and oil markets close from Friday ~22:00 UTC to Sunday ~23:00 UTC.
+/// During that time the international price is Friday's closing price.
+bool globalMarketClosed([DateTime? now]) {
+  final u = (now ?? DateTime.now()).toUtc();
+  if (u.weekday == DateTime.saturday) return true;
+  if (u.weekday == DateTime.friday && u.hour >= 22) return true;
+  if (u.weekday == DateTime.sunday && u.hour < 23) return true;
+  return false;
+}

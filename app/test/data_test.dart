@@ -67,4 +67,11 @@ void main() {
     expect(toGrams(12, 'masha'), closeTo(11.6638, 1e-9));
     expect(toGrams(96, 'ratti'), closeTo(11.6638, 1e-9));
   });
+
+  test('world market closed on weekends', () {
+    expect(globalMarketClosed(DateTime.utc(2026, 12, 6, 12)), isTrue); // Sunday noon
+    expect(globalMarketClosed(DateTime.utc(2026, 12, 5, 12)), isTrue); // Saturday
+    expect(globalMarketClosed(DateTime.utc(2026, 12, 6, 23, 30)), isFalse); // Sunday night, reopened
+    expect(globalMarketClosed(DateTime.utc(2026, 12, 4, 12)), isFalse); // Friday midday
+  });
 }

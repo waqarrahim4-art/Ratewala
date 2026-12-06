@@ -47,6 +47,18 @@ class ChangeChip extends StatelessWidget {
 }
 
 /// "Source: Hamariweb · Updated 12 min ago"
+/// Orange note shown on international prices while world markets are closed.
+class MarketClosedNote extends StatelessWidget {
+  const MarketClosedNote({super.key});
+  @override
+  Widget build(BuildContext context) => globalMarketClosed()
+      ? Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(tr('market_closed', lg), style: TextStyle(fontSize: 11, color: Colors.orange.shade800)),
+        )
+      : const SizedBox.shrink();
+}
+
 class MetaLine extends StatelessWidget {
   final Rate? rate;
   const MetaLine(this.rate, {super.key});

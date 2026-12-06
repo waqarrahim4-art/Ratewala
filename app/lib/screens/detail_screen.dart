@@ -64,6 +64,7 @@ class _DetailScreenState extends State<DetailScreen> {
         ],
         const SizedBox(height: 8),
         MetaLine(r),
+        if (widget.usd) const MarketClosedNote(),
         const SizedBox(height: 20),
         SegmentedButton<int>(
           segments: [

@@ -101,7 +101,9 @@ class RateRow extends StatelessWidget {
   final bool usd;
   final double? change;
   final VoidCallback? onTap;
+  final bool intl; // international market price: show weekend note
   const RateRow({
+    this.intl = false,
     super.key,
     required this.leading,
     required this.title,
@@ -128,6 +130,7 @@ class RateRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              if (intl) const MarketClosedNote(),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

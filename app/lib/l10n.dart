@@ -7,6 +7,7 @@ const Map<String, Map<String, String>> _t = {
   'choose_lang': {'en': 'Choose your language', 'ur': 'اپنی زبان منتخب کریں'},
   'continue': {'en': 'Continue', 'ur': 'آگے بڑھیں'},
   'tab_rates': {'en': 'Rates', 'ur': 'ریٹ'},
+  'market_closed': {'en': 'Market closed (weekend): Friday\'s closing price', 'ur': 'مارکیٹ بند (ویک اینڈ): جمعہ کی آخری قیمت'},
   'tab_mandi': {'en': 'Mandi', 'ur': 'منڈی'},
   'mandi_title': {'en': 'Mandi rates', 'ur': 'منڈی ریٹ'},
   'mandi_sub': {'en': 'Wholesale vegetable & fruit prices', 'ur': 'سبزی اور پھل کے تھوک ریٹ'},
