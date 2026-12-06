@@ -1,7 +1,4 @@
-https://www.ogra.org.pk/|Petrol
-https://ogra.org.pk/petroleum-prices|Petrol
-https://www.ogra.org.pk/consumer-prices|Petrol
-https://www.psopk.com/en/product-and-services/product-prices/pol|Gasoline
-https://www.pakwheels.com/petroleum-prices-in-pakistan|Petrol
-https://petrolratetoday.pk/petrol-price-history|Petrol
-https://www.investify.pk/petrol-price-in-pakistan|Petrol
+https://www.investify.pk/dollar-rate-in-pakistan|US.Dollar
+https://www.investify.pk/open-market-currency-rates|Saudi
+https://www.investify.pk/crude-oil-price|Brent
+https://www.investify.pk/brent-crude-oil-price|Brent
