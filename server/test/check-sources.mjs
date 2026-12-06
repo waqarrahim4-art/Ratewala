@@ -11,4 +11,15 @@ console.log('\n=== Problems ===');
 for (const l of log) console.log('- ' + l);
 const must = ['XAU_USD', 'XAG_USD', 'FX_USD'];
 const missing = must.filter((m) => !rates[m]);
-if (missing.length) { console.log('Missing essential prices: ' + missing); process.exit(1); }
+if (missing.length) { console.log("Missing essential prices: " + missing); process.exitCode = 1; }
+
+// Mandi (AMIS Punjab)
+import { fetchMandiRows, mergeMandi } from '../src/mandi.js';
+try {
+  const rows = await fetchMandiRows();
+  const m = mergeMandi(null, rows);
+  console.log(`\n=== Mandi: ${rows.length} rows, ${Object.keys(m.cities).length} cities ===`);
+  for (const [city, items] of Object.entries(m.cities).slice(0, 3)) {
+    console.log(city + ': ' + Object.entries(items).slice(0, 6).map(([k, e]) => `${k}${e.ur ? ` (${e.ur})` : ''} Rs ${e.v}/${e.unit}`).join(', '));
+  }
+} catch (e) { console.log('Mandi failed: ' + e.message); }

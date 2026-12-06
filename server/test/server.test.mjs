@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { htmlToText, findNear, findPairNear, intlPerTolaPkr } from '../src/extract.js';
 import { parseCrude, parseGold, parseSilver, parseOpenMarket, parseFuel, collectAll } from '../src/sources.js';
 import worker, { mergeRates, updateHistory } from '../src/index.js';
+import { parseAmisChanges, mergeMandi, splitName } from '../src/mandi.js';
 
 const goldHtml = `<table><tr><th>Gold</th><th>Price</th></tr>
 <tr><td>24K per Tola</td><td>Rs. 4,52,300</td></tr>
@@ -88,6 +89,7 @@ const fakeNet = {
   'hamariweb.com/finance/gold_rate': goldHtml.replace('4,52,300', '2,82,000').replace('3,87,780', '2,41,770'),
   'hamariweb.com/finance/silver_rate': '<td>per tola</td><td>3,390</td>',
   'forex.pk/open-market-rates': '<tr><td>US Dollar</td><td>282.10</td><td>283.60</td></tr>',
+  'amis.pk': '<table><tr><td>Lahore</td><td>Potato Fresh</td><td>4300</td><td>4800</td><td>-500</td></tr><tr><td>Lahore</td><td>Banana(DOZEN)</td><td>140</td><td>138</td><td>+2</td></tr></table>',
   'investify.pk/petrol': '<div>Petrol (Super)</div><div>Rs 262.59</div><div>High Speed Diesel</div><div>Rs 270.15</div>',
 };
 
@@ -163,4 +165,47 @@ test('open market: Investify dollar table', () => {
   const r = parseOpenMarket(t, { FX_USD: { v: 276.35 }, FX_SAR: { v: 73.62 } });
   assert.deepEqual(r.USD, { buy: 277.55, sell: 280.9 });
   assert.deepEqual(r.SAR, { buy: 74.1, sell: 74.8 });
+});
+
+const amisHtml = `<table><tr><th>City</th><th>Commodity</th><th>Today's FQP/Average Price</th><th>Yesterday's FQP/Average Price</th><th>Change in Price</th><th>Price Direction</th></tr>
+<tr><td>Lahore</td><td>Potato Fresh</td><td>4300</td><td>4800</td><td>-500</td><td><img></td></tr>
+<tr><td>Lahore</td><td>Lady Finger/Okra (بھنڈی توری)</td><td>20500</td><td>19500</td><td>+1000</td><td></td></tr>
+<tr><td>Gujranwala</td><td>Brinjal</td><td>7650</td><td>6950</td><td>+700</td><td></td></tr>
+<tr><td>Lahore</td><td>Kinnow (100Pcs)</td><td>1900</td><td>2000</td><td>-100</td><td></td></tr></table>`;
+
+test('AMIS daily change rows', () => {
+  const rows = parseAmisChanges(htmlToText(amisHtml));
+  assert.equal(rows.length, 4);
+  assert.deepEqual(rows[0], { city: 'Lahore', item: 'Potato Fresh', today: 4300, yesterday: 4800 });
+  assert.equal(rows[2].city, 'Gujranwala');
+});
+
+test('mandi merge: per kg, Urdu names, keeps unchanged items', () => {
+  const rows = parseAmisChanges(htmlToText(amisHtml));
+  const m1 = mergeMandi(null, rows, Date.UTC(2026, 11, 6, 6));
+  assert.deepEqual(m1.cities.Lahore['Potato Fresh'], { v: 43, prev: 48, unit: 'kg', ur: 'آلو (نیا)', d: '2026-12-06' });
+  assert.equal(m1.cities.Lahore['Lady Finger/Okra'].ur, 'بھنڈی توری');
+  assert.equal(m1.cities.Lahore['Kinnow'].unit, '100pcs');
+  assert.equal(m1.cities.Lahore['Kinnow'].v, 1900);
+  const m2 = mergeMandi(m1, [{ city: 'Lahore', item: 'Onion', today: 9500, yesterday: 9000 }], Date.UTC(2026, 11, 7, 6));
+  assert.equal(m2.cities.Lahore['Potato Fresh'].v, 43); // kept
+  assert.equal(m2.cities.Lahore.Onion.ur, 'پیاز');
+  const m3 = mergeMandi(m2, [], Date.UTC(2026, 11, 30, 6));
+  assert.deepEqual(m3.cities, {}); // old items dropped
+});
+
+test('splitName', () => {
+  assert.deepEqual(splitName('Garlic (China)'), { en: 'Garlic (China)', ur: null });
+});
+
+test('worker serves mandi', async () => {
+  const store = new Map();
+  const env = { RATES: { async get(k, t) { const v = store.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, async put(k, v) { store.set(k, v); } } };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = fakeFetch(fakeNet);
+  try { const jobs = []; await worker.scheduled({}, env, { waitUntil: (p) => jobs.push(p) }); await Promise.all(jobs); }
+  finally { globalThis.fetch = realFetch; }
+  const m = await (await worker.fetch(new Request('https://x/v1/mandi'), env, {})).json();
+  assert.equal(m.cities.Lahore['Potato Fresh'].v, 43);
+  assert.equal(m.cities.Lahore.Banana.unit, 'dozen');
 });

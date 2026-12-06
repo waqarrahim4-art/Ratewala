@@ -4,6 +4,7 @@
 import { collectAll } from './sources.js';
 import { pkDate } from './extract.js';
 import { adminPage } from './admin.js';
+import { fetchMandiRows, mergeMandi } from './mandi.js';
 
 const HISTORY_DAYS = 400;
 const MANUAL_SRC = 'Rate Wala team';
@@ -61,7 +62,17 @@ async function refresh(env) {
     getJson(env, 'overrides', {}),
     getJson(env, 'history', []),
   ]);
-  const { rates: fresh, log } = await collectAll();
+  const [{ rates: fresh, log }, mandiRows] = await Promise.all([
+    collectAll(),
+    fetchMandiRows().catch((e) => { return { error: e.message }; }),
+  ]);
+  if (Array.isArray(mandiRows)) {
+    const mandi = mergeMandi(await getJson(env, 'mandi', null), mandiRows);
+    await env.RATES.put('mandi', JSON.stringify(mandi));
+    if (!mandiRows.length) log.push('mandi: AMIS page loaded but no rows found');
+  } else {
+    log.push(`mandi: ${mandiRows.error}`);
+  }
   const rates = mergeRates(latest.rates, fresh, overrides);
   const now = Date.now();
   await Promise.all([
@@ -93,6 +104,10 @@ async function handle(request, env, ctx) {
     ]);
     const prev = previousDay(history);
     return json({ ...latest, prev: prev ? { d: prev.d, r: prev.r } : null });
+  }
+
+  if (path === '/v1/mandi') {
+    return json(await getJson(env, 'mandi', { updatedAt: 0, cities: {} }), 200, 300);
   }
 
   if (path === '/v1/history') {
@@ -142,7 +157,7 @@ async function handle(request, env, ctx) {
     return Response.redirect(new URL('/admin?saved=' + id, url).toString(), 303);
   }
 
-  if (path === '/') return json({ app: 'Rate Wala', endpoints: ['/v1/prices', '/v1/history?days=30'] });
+  if (path === '/') return json({ app: 'Rate Wala', endpoints: ['/v1/prices', '/v1/history?days=30', '/v1/mandi'] });
   return json({ error: 'not found' }, 404);
 }
 
