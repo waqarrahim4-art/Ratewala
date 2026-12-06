@@ -1,0 +1,15 @@
+name: Probe sources (debug)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['server/test/probe-list.txt']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node test/probe.mjs $(cat test/probe-list.txt)

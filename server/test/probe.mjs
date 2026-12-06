@@ -1,0 +1,23 @@
+// Debug helper: loads candidate pages (same normal request as the server makes)
+// and prints the text near a keyword, so we can see how each page shows prices.
+import { htmlToText } from '../src/extract.js';
+import { getText } from '../src/sources.js';
+
+for (const spec of process.argv.slice(2)) {
+  const [url, kw] = spec.split('|');
+  try {
+    const body = await getText(url);
+    const t = body.includes('<') ? htmlToText(body) : body;
+    console.log(`\n##### OK ${url} len=${body.length}`);
+    const re = new RegExp(kw, 'gi');
+    let m, n = 0;
+    while ((m = re.exec(t)) && n < 4) {
+      console.log('  …' + t.slice(Math.max(0, m.index - 80), m.index + 220));
+      n++;
+      re.lastIndex = m.index + 200;
+    }
+    if (!n) console.log('  [keyword not found] ' + t.slice(0, 300));
+  } catch (e) {
+    console.log(`\n##### FAIL ${url} ${e.message}`);
+  }
+}
