@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { htmlToText, findNear, findPairNear, intlPerTolaPkr } from '../src/extract.js';
-import { parseGold, parseSilver, parseOpenMarket, parseFuel, collectAll } from '../src/sources.js';
+import { parseCrude, parseGold, parseSilver, parseOpenMarket, parseFuel, collectAll } from '../src/sources.js';
 import worker, { mergeRates, updateHistory } from '../src/index.js';
 
 const goldHtml = `<table><tr><th>Gold</th><th>Price</th></tr>
@@ -150,4 +150,17 @@ test('gold.pk ticker row (bid/ask per tola)', () => {
 test('open market rejects a wide, wrong buy/sell pair', () => {
   const t = htmlToText('<td>US Dollar</td><td>280.90</td><td>305.90</td><td>US Dollar</td><td>281.20</td><td>282.70</td>');
   assert.deepEqual(parseOpenMarket(t, { FX_USD: { v: 276 } }).USD, { buy: 281.2, sell: 282.7 });
+});
+
+test('crude from page title', () => {
+  const t = htmlToText('<title>Crude Oil Price Today: Brent $91.49, WTI $83.08 | In PKR</title>');
+  assert.equal(parseCrude(t, 'Brent'), 91.49);
+  assert.equal(parseCrude(t, 'WTI'), 83.08);
+});
+
+test('open market: Investify dollar table', () => {
+  const t = htmlToText('<p>Today one US dollar sells for Rs 280.90 in the open market, and dealers buy it at Rs 277.55.</p><table><tr><td>US Dollar</td><td>USD /PKR</td><td>277.55</td><td>280.90</td><td>276.35</td></tr><tr><td>Saudi Riyal SAR /PKR</td><td>74.10</td><td>74.80</td><td>73.62</td></tr></table>');
+  const r = parseOpenMarket(t, { FX_USD: { v: 276.35 }, FX_SAR: { v: 73.62 } });
+  assert.deepEqual(r.USD, { buy: 277.55, sell: 280.9 });
+  assert.deepEqual(r.SAR, { buy: 74.1, sell: 74.8 });
 });

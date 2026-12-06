@@ -47,6 +47,16 @@ async function yahoo(symbol, f) {
   return p;
 }
 
+/** Brent / WTI from Investify's crude page title: "Brent $91.49, WTI $83.08". */
+export function parseCrude(text, which) {
+  return findNear(text, new RegExp(`${which}\\s*\\$`), 10, 300, 30);
+}
+async function investifyCrude(which, f) {
+  const v = parseCrude(htmlToText(await getText('https://www.investify.pk/crude-oil-price', f)), which);
+  if (v == null) throw new Error('no crude price on page');
+  return v;
+}
+
 async function stooq(symbol, f) {
   const csv = await getText(`https://stooq.com/q/l/?s=${symbol}&f=sd2t2ohlcv&h&e=csv`, f);
   const row = csv.trim().split('\n')[1]?.split(',');
@@ -78,7 +88,7 @@ export const intlSources = [
     id: 'BRENT_USD', label: 'Brent crude (USD/barrel)',
     tries: [
       ['Yahoo Finance', (f) => yahoo('BZ=F', f)],
-      ['Stooq', (f) => stooq('cb.f', f)],
+      ['Investify', (f) => investifyCrude('Brent', f)],
     ],
     range: [10, 300],
   },
@@ -86,7 +96,7 @@ export const intlSources = [
     id: 'WTI_USD', label: 'WTI crude (USD/barrel)',
     tries: [
       ['Yahoo Finance', (f) => yahoo('CL=F', f)],
-      ['Stooq', (f) => stooq('cl.f', f)],
+      ['Investify', (f) => investifyCrude('WTI', f)],
     ],
     range: [10, 300],
   },
@@ -136,6 +146,7 @@ export const LOCAL_SILVER_PAGES = [
 ];
 
 export const OPEN_MARKET_PAGES = [
+  ['Investify (Open market)', 'https://www.investify.pk/dollar-rate-in-pakistan'],
   ['Forex.pk (Open market)', 'https://www.forex.pk/open-market-rates.asp'],
   ['Hamariweb (Open market)', 'https://hamariweb.com/finance/forex/open_market_rates.aspx'],
   ['UrduPoint (Open market)', 'https://www.urdupoint.com/business/open-market-currency-rates.html'],
