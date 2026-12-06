@@ -1,2 +1,2 @@
-http://www.amis.pk/BrowsePrices.aspx?searchType=0|Lahore
-http://www.amis.pk/ViewPrices.aspx?searchType=0&commodityId=41|Potato
+http://www.amis.pk/BrowsePrices.aspx?searchType=0|ZZQQ
+http://www.amis.pk/ViewPrices.aspx?searchType=0&commodityId=41|ZZQQ

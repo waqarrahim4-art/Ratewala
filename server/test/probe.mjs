@@ -21,7 +21,7 @@ for (const spec of process.argv.slice(2)) {
       n++;
       re.lastIndex = m.index + 700;
     }
-    if (!n) console.log('  [keyword not found] ' + t.slice(0, 300));
+    if (!n) console.log('  [keyword not found] ' + t.slice(0, 2500));
   } catch (e) {
     console.log(`\n##### FAIL ${url} ${e.message}`);
   }
